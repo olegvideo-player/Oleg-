@@ -1327,3 +1327,107 @@ btnSaveChan.onclick = function() {
 };
 
 syncAccountUI();
+var vidStatsMap = JSON.parse(localStorage.getItem('oleg_vid_stats_v1') || '{}');
+function saveVidStats() {
+  localStorage.setItem('oleg_vid_stats_v1', JSON.stringify(vidStatsMap));
+}
+
+function getVidData(title, baseViews, baseLikes, baseDis) {
+  var key = (title || 'video').trim();
+  if (!vidStatsMap[key]) {
+    vidStatsMap[key] = {
+      views: baseViews || 0,
+      likes: baseLikes !== undefined ? baseLikes : 24,
+      dislikes: baseDis || 0,
+      userVote: 0
+    };
+    saveVidStats();
+  }
+  return vidStatsMap[key];
+}
+
+var wViewsLabel = el('span', '', ' • 👁 0 просм.');
+wViewsLabel.style.fontWeight = 'bold';
+wAuthP.appendChild(wViewsLabel);
+
+function refreshVoteButtons() {
+  var st = getVidData(curTitle, 0, 24, 0);
+  var totalL = st.likes + (st.userVote === 1 ? 1 : 0);
+  var totalD = st.dislikes + (st.userVote === -1 ? 1 : 0);
+  btnLike.innerText = (st.userVote === 1 ? '👍 Лайк (' : 'Лайк (') + totalL + ')';
+  btnDis.innerText = (st.userVote === -1 ? '👎 Дизлайк (' : 'Дизлайк (') + totalD + ')';
+  btnLike.style.background = st.userVote === 1 ? '#4caf50' : '#0026ff';
+  btnDis.style.background = st.userVote === -1 ? '#d32f2f' : '#555';
+  wViewsLabel.innerText = ' • 👁 ' + st.views + ' просм.';
+}
+
+btnLike.onclick = function() {
+  var st = getVidData(curTitle, 0, 24, 0);
+  if (st.userVote === 1) {
+    st.userVote = 0;
+  } else {
+    st.userVote = 1;
+  }
+  saveVidStats();
+  refreshVoteButtons();
+  updateFeedViewsUI();
+};
+
+btnDis.onclick = function() {
+  var st = getVidData(curTitle, 0, 24, 0);
+  if (st.userVote === -1) {
+    st.userVote = 0;
+  } else {
+    st.userVote = -1;
+  }
+  saveVidStats();
+  refreshVoteButtons();
+  updateFeedViewsUI();
+};
+
+function updateFeedViewsUI() {
+  document.querySelectorAll('.video-item').forEach(function(card) {
+    var hEl = card.querySelector('h3');
+    if (!hEl) return;
+    var t = hEl.innerText.trim();
+    var baseV = 0;
+    if (t.indexOf('Повар') !== -1) baseV = 23000;
+    else if (t.indexOf('8 800') !== -1) baseV = 880000;
+    var st = getVidData(t, baseV, 24, 0);
+    var vSpan = card.querySelector('.live-views-tag');
+    if (!vSpan) {
+      vSpan = el('span', 'live-views-tag', '');
+      vSpan.style.fontSize = '12px';
+      vSpan.style.fontWeight = 'bold';
+      vSpan.style.display = 'block';
+      vSpan.style.margin = '4px 0';
+      var pEl = card.querySelector('p');
+      if (pEl && pEl.parentNode) {
+        pEl.parentNode.insertBefore(vSpan, pEl.nextSibling);
+      }
+    }
+    var totalL = st.likes + (st.userVote === 1 ? 1 : 0);
+    vSpan.innerText = '👁 ' + st.views + ' просм. • 👍 ' + totalL;
+  });
+}
+
+var origStartWatch18 = startWatch;
+startWatch = function(file, title, desc, firstComm, authorName) {
+  var baseV = 0;
+  if (title && title.indexOf('Повар') !== -1) baseV = 23000;
+  else if (title && title.indexOf('8 800') !== -1) baseV = 880000;
+  var st = getVidData(title, baseV, 24, 0);
+  st.views = st.views + 1;
+  saveVidStats();
+
+  origStartWatch18(file, title, desc, firstComm, authorName);
+  refreshVoteButtons();
+  updateFeedViewsUI();
+};
+
+if (typeof modBadge !== 'undefined') {
+  modBadge.innerText = '🛡 Защита 1.8';
+}
+
+setTimeout(updateFeedViewsUI, 250);
+setTimeout(updateFeedViewsUI, 1000);

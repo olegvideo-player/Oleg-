@@ -1431,3 +1431,171 @@ if (typeof modBadge !== 'undefined') {
 
 setTimeout(updateFeedViewsUI, 250);
 setTimeout(updateFeedViewsUI, 1000);
+pLogo.style.justifyContent = 'space-between';
+var pLeftGrp = el('div');
+pLeftGrp.style.display = 'flex';
+pLeftGrp.style.alignItems = 'center';
+pLeftGrp.style.gap = '10px';
+pLeftGrp.appendChild(bigChanAva);
+pLeftGrp.appendChild(bigChanName);
+pLogo.innerHTML = '';
+pLogo.appendChild(pLeftGrp);
+
+var btnChanGear = el('button', 'pill-btn', '⚙');
+btnChanGear.style.fontSize = '20px';
+btnChanGear.style.padding = '6px 12px';
+pLogo.appendChild(btnChanGear);
+
+var chanLinksBox = el('div');
+chanLinksBox.style.margin = '8px 0';
+chanLinksBox.style.fontSize = '13px';
+pCard.insertBefore(chanLinksBox, profStats);
+
+function getChanPrefs() {
+  var all = JSON.parse(localStorage.getItem('oleg_chan_prefs_v1') || '{}');
+  if (!all[chName]) {
+    all[chName] = { hideAll: false, blockedUser: '', email: '', resLink: '' };
+  }
+  return all[chName];
+}
+
+function saveChanPrefs(obj) {
+  var all = JSON.parse(localStorage.getItem('oleg_chan_prefs_v1') || '{}');
+  all[chName] = obj;
+  localStorage.setItem('oleg_chan_prefs_v1', JSON.stringify(all));
+}
+
+function renderChanLinksAndPrivacy() {
+  var pr = getChanPrefs();
+  chanLinksBox.innerHTML = '';
+
+  if (pr.hideAll) {
+    var b1 = el('div', 'badge', '🔒 Канал скрыт для всех');
+    b1.style.background = '#ffeb3b';
+    b1.style.display = 'block';
+    chanLinksBox.appendChild(b1);
+  }
+  if (pr.blockedUser && pr.blockedUser.trim() !== '') {
+    var b2 = el('div', 'badge', '🚫 Скрыт от пользователя: ' + pr.blockedUser);
+    b2.style.background = '#ffcdd2';
+    b2.style.display = 'block';
+    chanLinksBox.appendChild(b2);
+  }
+  if (pr.email && pr.email.trim() !== '') {
+    var emRow = el('div', '', '✉ Для сотрудничества: ' + pr.email);
+    emRow.style.fontWeight = 'bold';
+    emRow.style.marginTop = '4px';
+    chanLinksBox.appendChild(emRow);
+  }
+  if (pr.resLink && pr.resLink.trim() !== '') {
+    var lkRow = el('div', '', '🔗 Ресурс канала: ' + pr.resLink);
+    lkRow.style.color = '#0026ff';
+    lkRow.style.fontWeight = 'bold';
+    lkRow.style.marginTop = '4px';
+    chanLinksBox.appendChild(lkRow);
+  }
+}
+
+var gearModal = el('div', 'modal-bg');
+var gearBox = el('div', 'modal-box');
+gearBox.appendChild(el('h2', '', '⚙ Настройки аккаунта и канала'));
+
+gearBox.appendChild(el('b', '', '1. Email для сотрудничества (видят все):'));
+var inpCollabEmail = el('input', 'inp-full');
+inpCollabEmail.placeholder = 'Например: oleg2007@mail.ru';
+gearBox.appendChild(inpCollabEmail);
+
+gearBox.appendChild(el('b', '', '2. Ссылка на ресурс / чат канала (видят все):'));
+var inpChanRes = el('input', 'inp-full');
+inpChanRes.placeholder = 'Например: Канал Олегончан в чате';
+gearBox.appendChild(inpChanRes);
+
+gearBox.appendChild(el('b', '', '3. Скрыть канал от конкретного человека (ник):'));
+var inpBlockNick = el('input', 'inp-full');
+inpBlockNick.placeholder = 'Введите ник нарушителя (оставьте пустым, чтобы открыть)';
+gearBox.appendChild(inpBlockNick);
+
+var hideAllRow = el('label');
+hideAllRow.style.display = 'flex';
+hideAllRow.style.alignItems = 'center';
+hideAllRow.style.gap = '8px';
+hideAllRow.style.margin = '10px 0';
+hideAllRow.style.fontWeight = 'bold';
+var chkHideAll = el('input');
+chkHideAll.type = 'checkbox';
+chkHideAll.style.width = '20px';
+chkHideAll.style.height = '20px';
+hideAllRow.appendChild(chkHideAll);
+hideAllRow.appendChild(el('span', '', '🔒 Скрыть мой канал для всех пользователей'));
+gearBox.appendChild(hideAllRow);
+
+var btnSaveGear = el('button', 'btn', 'Сохранить настройки');
+btnSaveGear.style.width = '100%';
+
+var btnDeleteChannel = el('button', 'btn-del', '🗑 Удалить канал навсегда');
+btnDeleteChannel.style.width = '100%';
+btnDeleteChannel.style.marginTop = '12px';
+
+var btnCloseGear = el('button', 'btn', 'Закрыть');
+btnCloseGear.style.width = '100%';
+btnCloseGear.style.background = '#555';
+
+gearBox.appendChild(btnSaveGear);
+gearBox.appendChild(btnDeleteChannel);
+gearBox.appendChild(btnCloseGear);
+gearModal.appendChild(gearBox);
+document.body.appendChild(gearModal);
+
+btnChanGear.onclick = function() {
+  var pr = getChanPrefs();
+  inpCollabEmail.value = pr.email || '';
+  inpChanRes.value = pr.resLink || '';
+  inpBlockNick.value = pr.blockedUser || '';
+  chkHideAll.checked = !!pr.hideAll;
+  gearModal.style.display = 'flex';
+};
+
+btnCloseGear.onclick = function() {
+  gearModal.style.display = 'none';
+};
+
+btnSaveGear.onclick = function() {
+  var pr = {
+    email: inpCollabEmail.value.trim(),
+    resLink: inpChanRes.value.trim(),
+    blockedUser: inpBlockNick.value.trim(),
+    hideAll: chkHideAll.checked
+  };
+  saveChanPrefs(pr);
+  renderChanLinksAndPrivacy();
+  gearModal.style.display = 'none';
+};
+
+btnDeleteChannel.onclick = function() {
+  if (!curAcc) {
+    alert('Вы сейчас в режиме Гостя — удалять нечего!');
+    return;
+  }
+  if (confirm('Вы точно хотите УДАЛИТЬ канал «' + curAcc.login + '» навсегда?')) {
+    var delName = curAcc.login;
+    accs = accs.filter(function(a) { return a.login !== delName; });
+    curAcc = null;
+    saveAccs();
+    syncAccountUI();
+    renderChanLinksAndPrivacy();
+    gearModal.style.display = 'none';
+    showScreen(homeScreen);
+  }
+};
+
+var origNavProf19 = navProf.onclick;
+navProf.onclick = function() {
+  origNavProf19();
+  renderChanLinksAndPrivacy();
+};
+
+if (typeof modBadge !== 'undefined') {
+  modBadge.innerText = '🛡 Защита 1.9';
+}
+
+renderChanLinksAndPrivacy();

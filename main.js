@@ -1599,3 +1599,160 @@ if (typeof modBadge !== 'undefined') {
 }
 
 renderChanLinksAndPrivacy();
+(function() {
+  var mScr = document.createElement('div');
+  mScr.className = 'screen';
+  mScr.style.display = 'none';
+  mScr.style.padding = '10px';
+  mScr.style.paddingBottom = '80px';
+
+  var backBtn = document.createElement('button');
+  backBtn.className = 'btn';
+  backBtn.innerText = '← Назад к видео';
+  backBtn.style.width = '100%';
+  backBtn.style.background = '#333';
+  backBtn.style.marginBottom = '10px';
+  mScr.appendChild(backBtn);
+
+  var head = document.createElement('div');
+  head.className = 'card';
+  head.style.background = '#0026ff';
+  head.style.color = '#fff';
+  head.innerHTML = '<h2 style="margin:0;">🎵 Олег.Музыка (2.0)</h2><span style="font-size:12px;">Свайп влево / Enter — открыть плеер</span>';
+  mScr.appendChild(head);
+
+  var pCard = document.createElement('div');
+  pCard.className = 'card';
+  var nowTitle = document.createElement('b');
+  nowTitle.innerText = '⏹ Выберите трек';
+  nowTitle.style.display = 'block';
+  nowTitle.style.marginBottom = '8px';
+
+  var audio = document.createElement('audio');
+  audio.controls = true;
+  audio.style.width = '100%';
+
+  var upTitle = document.createElement('input');
+  upTitle.className = 'inp-full';
+  upTitle.placeholder = 'Название своего трека...';
+  upTitle.style.marginTop = '10px';
+
+  var upFile = document.createElement('input');
+  upFile.className = 'inp-full';
+  upFile.type = 'file';
+  upFile.accept = 'audio/*';
+
+  var upBtn = document.createElement('button');
+  upBtn.className = 'btn';
+  upBtn.innerText = '+ Добавить MP3 в Олег.Музыка';
+  upBtn.style.width = '100%';
+  upBtn.style.background = '#4caf50';
+
+  pCard.appendChild(nowTitle);
+  pCard.appendChild(audio);
+  pCard.appendChild(upTitle);
+  pCard.appendChild(upFile);
+  pCard.appendChild(upBtn);
+  mScr.appendChild(pCard);
+
+  var listDiv = document.createElement('div');
+  mScr.appendChild(listDiv);
+  document.body.appendChild(mScr);
+
+  var trList = [
+    { name: 'Повар спрашивает Повара (Audio)', author: 'Повар_2007', src: 'povar.mp4', likes: 35 }
+  ];
+
+  function renderMusic() {
+    listDiv.innerHTML = '';
+    for (var i = 0; i < trList.length; i++) {
+      (function(idx) {
+        var t = trList[idx];
+        var c = document.createElement('div');
+        c.className = 'card';
+        c.style.display = 'flex';
+        c.style.justifyContent = 'space-between';
+        c.style.alignItems = 'center';
+        c.innerHTML = '<div><b>' + (idx + 1) + '. ' + t.name + '</b><br><small>' + t.author + '</small></div>';
+        var b = document.createElement('button');
+        b.className = 'btn';
+        b.innerText = '▶ Играть';
+        b.onclick = function() {
+          nowTitle.innerText = '▶ Играет: ' + t.name;
+          audio.src = t.src;
+          audio.play().catch(function() {});
+        };
+        c.appendChild(b);
+        listDiv.appendChild(c);
+      })(i);
+    }
+  }
+
+    upBtn.onclick = function() {
+    var f = upFile.files ? upFile.files.item(0) : null;
+    if (!upTitle.value.trim() || !f) {
+      alert('Введите название и выберите аудиофайл!');
+      return;
+    }
+    var url = URL.createObjectURL(f);
+    trList.unshift({ name: upTitle.value.trim(), author: 'Олегончанин', src: url, likes: 1 });
+    upTitle.value = '';
+    upFile.value = '';
+    renderMusic();
+    nowTitle.innerText = '▶ Играет: ' + trList.item ? trList.name : trList.name;
+    audio.src = url;
+    audio.play().catch(function() {});
+  };
+
+
+  function showMusic() {
+    var all = document.querySelectorAll('.screen');
+    for (var i = 0; i < all.length; i++) all[i].style.display = 'none';
+    mScr.style.display = 'block';
+    renderMusic();
+  }
+
+  function hideMusic() {
+    mScr.style.display = 'none';
+    var all = document.querySelectorAll('.screen');
+    if (all.length > 0) all.style.display = 'block';
+  }
+
+  backBtn.onclick = hideMusic;
+
+  var nav = document.querySelector('.nav-bar') || (typeof navBar !== 'undefined' ? navBar : null);
+  if (nav) {
+    var mBtn = document.createElement('button');
+    mBtn.className = 'nav-btn';
+    mBtn.innerText = '🎵 Музыка';
+    mBtn.onclick = showMusic;
+    nav.appendChild(mBtn);
+  }
+
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e) {
+    if (e.touches && e.touches.length) { sx = e.touches.clientX; sy = e.touches.clientY; }
+  }, true);
+  document.addEventListener('touchend', function(e) {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var dx = e.changedTouches.clientX - sx;
+    var dy = e.changedTouches.clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) showMusic();
+      else if (mScr.style.display === 'block') hideMusic();
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      var act = document.activeElement;
+      if (act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA')) {
+        if (act.value.trim() === '') { e.preventDefault(); showMusic(); }
+      } else {
+        e.preventDefault();
+        if (mScr.style.display === 'block') hideMusic(); else showMusic();
+      }
+    }
+  }, true);
+})();
+

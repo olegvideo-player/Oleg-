@@ -1867,9 +1867,11 @@ renderChanLinksAndPrivacy();
     function playYt(id, title) {
     playerBox.style.display = 'block';
     pTitle.innerText = title || ('Видео YouTube (' + id + ')');
-    iframe.src = 'https://youtube.com' + id + '?autoplay=1&rel=0';
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    iframe.src = 'https://youtube.com/embed/' + id + '?autoplay=1&rel=0';
     starsRow.innerHTML = '★★★★★ <span style="color:#555;">Рейтинг 2007</span> • ' +
-      '<a href="https://youtube.com' + id + '" target="_blank" style="color:#cc181e;font-weight:bold;">Открыть в YouTube ↗</a>';
+      '<a href="https://youtube.com/watch?v=' + id + '" target="_blank" style="color:#cc181e;font-weight:bold;">Открыть в YouTube ↗</a>';
+ 
     ytScr.scrollIntoView({ behavior: 'smooth' });
   }
  

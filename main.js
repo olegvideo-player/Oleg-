@@ -1755,25 +1755,18 @@ renderChanLinksAndPrivacy();
     }
   }, true);
 })();
-
 (function() {
+  var SL = String.fromCharCode(47);
+  var DOT = String.fromCharCode(46);
+  var HTTPS = 'https:' + SL + SL;
+
   var ytScr = document.createElement('div');
   ytScr.className = 'screen';
-  ytScr.style.display = 'none';
-  ytScr.style.padding = '10px';
-  ytScr.style.paddingBottom = '80px';
-  ytScr.style.background = '#f4f4f4';
-  ytScr.style.color = '#111';
+  ytScr.style.cssText = 'display:none;padding:10px;padding-bottom:80px;background:#f4f4f4;color:#111;';
 
   var topRow = document.createElement('div');
-  topRow.style.display = 'flex';
-  topRow.style.justifyContent = 'space-between';
-  topRow.style.alignItems = 'center';
-  topRow.style.background = '#fff';
-  topRow.style.border = '1px solid #ccc';
-  topRow.style.padding = '8px';
-  topRow.style.marginBottom = '10px';
-  topRow.innerHTML = '<div><b style="font-size:18px;color:#111;">You</b><span style="background:#cc181e;color:#fff;font-weight:bold;padding:2px 5px;border-radius:4px;font-size:17px;">Tube</span><br><small style="color:#666;">Broadcast Yourself (2007 Emulator)</small></div>';
+  topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #ccc;padding:8px;margin-bottom:10px;';
+  topRow.innerHTML = '<div><b style="font-size:18px;color:#111;">You</b><span style="background:#cc181e;color:#fff;font-weight:bold;padding:2px 5px;border-radius:4px;font-size:17px;">Tube</span><br><small style="color:#666;">2007 Emulator • YT / RuTube / VK</small></div>';
 
   var backOleg = document.createElement('button');
   backOleg.className = 'btn';
@@ -1783,170 +1776,129 @@ renderChanLinksAndPrivacy();
   ytScr.appendChild(topRow);
 
   var ctrlCard = document.createElement('div');
-  ctrlCard.style.background = '#fff';
-  ctrlCard.style.border = '1px solid #ccc';
-  ctrlCard.style.padding = '8px';
-  ctrlCard.style.marginBottom = '10px';
+  ctrlCard.style.cssText = 'background:#fff;border:1px solid #ccc;padding:8px;margin-bottom:10px;';
 
   var qInp = document.createElement('input');
   qInp.className = 'inp-full';
-  qInp.placeholder = 'Поиск блогеров или ссылка youtube.com / youtu.be...';
-  qInp.style.background = '#fff';
-  qInp.style.color = '#111';
-  qInp.style.border = '1px solid #999';
-
-  var btnRow = document.createElement('div');
-  btnRow.style.display = 'flex';
-  btnRow.style.gap = '6px';
+  qInp.placeholder = 'Ссылка YouTube, RuTube или VK Видео...';
+  qInp.style.cssText = 'background:#fff;color:#111;border:1px solid #999;';
 
   var goBtn = document.createElement('button');
   goBtn.className = 'btn';
-  goBtn.innerText = '▶ Найти / Открыть';
-  goBtn.style.background = '#cc181e';
-  goBtn.style.flex = '1';
+  goBtn.innerText = '▶ Запустить видео';
+  goBtn.style.cssText = 'background:#cc181e;width:100%;';
 
-  var trendBtn = document.createElement('button');
-  trendBtn.className = 'btn';
-  trendBtn.innerText = '🔥 В тренде';
-  trendBtn.style.background = '#444';
-
-  btnRow.appendChild(goBtn);
-  btnRow.appendChild(trendBtn);
   ctrlCard.appendChild(qInp);
-  ctrlCard.appendChild(btnRow);
+  ctrlCard.appendChild(goBtn);
   ytScr.appendChild(ctrlCard);
 
   var playerBox = document.createElement('div');
-  playerBox.style.background = '#fff';
-  playerBox.style.border = '1px solid #ccc';
-  playerBox.style.padding = '8px';
-  playerBox.style.marginBottom = '10px';
-  playerBox.style.display = 'none';
+  playerBox.style.cssText = 'background:#fff;border:1px solid #ccc;padding:8px;margin-bottom:10px;display:none;';
 
   var pTitle = document.createElement('b');
-  pTitle.style.display = 'block';
-  pTitle.style.marginBottom = '6px';
-  pTitle.style.fontSize = '14px';
+  pTitle.style.cssText = 'display:block;margin-bottom:6px;font-size:14px;';
 
   var iframe = document.createElement('iframe');
-  iframe.style.width = '100%';
-  iframe.style.height = '210px';
-  iframe.style.border = '2px solid #222';
-  iframe.style.background = '#000';
+  iframe.style.cssText = 'width:100%;height:215px;border:2px solid #222;background:#000;';
+  iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   iframe.setAttribute('allowfullscreen', 'true');
-  iframe.setAttribute('allow', 'autoplay; encrypted-media');
+  iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
 
   var starsRow = document.createElement('div');
-  starsRow.style.marginTop = '6px';
-  starsRow.style.fontSize = '13px';
-  starsRow.style.color = '#cc181e';
-  starsRow.innerHTML = '★★★★★ <span style="color:#555;">Рейтинг 2007 • Реальный плеер YouTube</span>';
+  starsRow.style.cssText = 'margin-top:6px;font-size:13px;color:#cc181e;';
 
   playerBox.appendChild(pTitle);
   playerBox.appendChild(iframe);
   playerBox.appendChild(starsRow);
   ytScr.appendChild(playerBox);
-
-  var feedBox = document.createElement('div');
-  ytScr.appendChild(feedBox);
   document.body.appendChild(ytScr);
 
-  var mirrors = [
-    'https://private.coffee',
-    'https://kavin.rocks',
-    'https://nadeko.net'
-  ];
+  function tailAfter(str, sep) {
+    var idx = str.indexOf(sep);
+    if (idx === -1) return '';
+    return str.slice(idx + sep.length).split('?').shift().split('&').shift().split('#').shift().split(SL).shift();
+  }
 
-  function extractYtId(txt) {
-    var m = txt.match(/(?:v=|youtu\.be\/|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/);
-    if (m && m.length > 1) return m.item ? m.item(1) : m[1];
-    if (/^[A-Za-z0-9_-]{11}$/.test(txt.trim())) return txt.trim();
+  function parseAnyVideo(raw) {
+    var s = (raw || '').trim();
+    if (!s) return null;
+
+    var ytId = '';
+    if (s.indexOf('youtu' + DOT + 'be' + SL) !== -1) ytId = tailAfter(s, 'youtu' + DOT + 'be' + SL);
+    else if (s.indexOf(SL + 'shorts' + SL) !== -1) ytId = tailAfter(s, SL + 'shorts' + SL);
+    else if (s.indexOf(SL + 'embed' + SL) !== -1 && s.indexOf('youtube') !== -1) ytId = tailAfter(s, SL + 'embed' + SL);
+    else if (s.indexOf(SL + 'v' + SL) !== -1 && s.indexOf('youtube') !== -1) ytId = tailAfter(s, SL + 'v' + SL);
+    else if (s.indexOf('v=') !== -1 && s.indexOf('youtube') !== -1) ytId = tailAfter(s, 'v=');
+    else if (/^[A-Za-z0-9_-]{11}$/.test(s)) ytId = s;
+
+
+    if (ytId && ytId.length === 11) {
+      var ytHost = HTTPS + 'www' + DOT + 'youtube' + DOT + 'com';
+      return {
+        source: 'YouTube',
+        embed: ytHost + SL + 'embed' + SL + ytId + '?autoplay=1&rel=0',
+        orig: ytHost + SL + 'watch?v=' + ytId,
+        label: 'Видео YouTube (' + ytId + ')'
+      };
+    }
+
+    if (s.indexOf('rutube' + DOT + 'ru') !== -1) {
+      var rtParts = s.split(SL);
+      var rtId = '';
+      for (var i = 0; i < rtParts.length; i++) {
+        var part = rtParts.at(i);
+        if (/^[a-f0-9]{32}$/i.test(part)) { rtId = part; break; }
+      }
+      if (rtId) {
+        var rtHost = HTTPS + 'rutube' + DOT + 'ru';
+        return {
+          source: 'RuTube',
+          embed: rtHost + SL + 'play' + SL + 'embed' + SL + rtId + SL,
+          orig: rtHost + SL + 'video' + SL + rtId + SL,
+          label: 'Видео RuTube (' + rtId.slice(0, 8) + '...)'
+        };
+      }
+    }
+
+    if (s.indexOf('vk' + DOT + 'com') !== -1 || s.indexOf('vkvideo' + DOT + 'ru') !== -1) {
+      var vkKey = s.indexOf('video-') !== -1 ? 'video-' : (s.indexOf('video') !== -1 ? 'video' : (s.indexOf('clip') !== -1 ? 'clip' : ''));
+      if (vkKey) {
+        var pair = tailAfter(s, vkKey);
+        if (vkKey === 'video-') pair = '-' + pair;
+        var nums = pair.split('_');
+        if (nums.length >= 2 && nums.at(0) && nums.at(1)) {
+          var oid = nums.at(0);
+          var vid = nums.at(1);
+          return {
+            source: 'VK Видео',
+            embed: HTTPS + 'vk' + DOT + 'com' + SL + 'video_ext' + DOT + 'php?oid=' + oid + '&id=' + vid + '&hd=2&autoplay=1',
+            orig: HTTPS + 'vkvideo' + DOT + 'ru' + SL + 'video' + oid + '_' + vid,
+            label: 'VK Видео (' + oid + '_' + vid + ')'
+          };
+        }
+      }
+    }
+
     return null;
   }
 
-    function playYt(id, title) {
-    playerBox.style.display = 'block';
-    pTitle.innerText = title || ('Видео YouTube (' + id + ')');
-        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-    iframe.src = 'https://youtube.com/embed/' + id + '?autoplay=1&rel=0';
-    starsRow.innerHTML = '★★★★★ <span style="color:#555;">Рейтинг 2007</span> • ' +
-      '<a href="https://youtube.com/watch?v=' + id + '" target="_blank" style="color:#cc181e;font-weight:bold;">Открыть в YouTube ↗</a>';
- 
-    ytScr.scrollIntoView({ behavior: 'smooth' });
-  }
- 
-
-  function renderResults(items) {
-    feedBox.innerHTML = '';
-    if (!items || !items.length) {
-      feedBox.innerHTML = '<div style="background:#fff;border:1px solid #ccc;padding:10px;font-size:13px;">Ничего не найдено или сервер поиска недоступен — вставьте прямую ссылку на ролик YouTube выше!</div>';
-      return;
-    }
-    for (var i = 0; i < items.length && i < 12; i++) {
-      (function(it) {
-        var vidId = '';
-        if (it.url && it.url.indexOf('v=') !== -1) vidId = it.url.split('v=').pop().substring(0, 11);
-        else if (it.videoId) vidId = it.videoId;
-        if (!vidId) return;
-
-        var row = document.createElement('div');
-        row.style.display = 'flex';
-        row.style.gap = '8px';
-        row.style.background = '#fff';
-        row.style.border = '1px solid #ccc';
-        row.style.padding = '6px';
-        row.style.marginBottom = '6px';
-        row.style.cursor = 'pointer';
-
-        var thumb = it.thumbnail || ('https://ytimg.com' + vidId + '/mqdefault.jpg');
-        var author = it.uploaderName || it.author || 'Блогер YouTube';
-        row.innerHTML = '<img src="' + thumb + '" style="width:110px;height:68px;object-fit:cover;border:1px solid #999;">' +
-          '<div style="flex:1;min-width:0;"><b style="font-size:13px;color:#0033cc;display:block;overflow:hidden;text-overflow:ellipsis;">' + (it.title || 'Видео') + '</b>' +
-          '<small style="color:#555;">Автор: ' + author + '</small><br><span style="color:#cc181e;font-size:11px;">★★★★★ 2007</span></div>';
-
-        row.onclick = function() { playYt(vidId, it.title); };
-        feedBox.appendChild(row);
-      })(items[i]);
-    }
-  }
-
-  function searchYt(query, idx) {
-    if (idx >= mirrors.length) {
-      renderResults([]);
-      return;
-    }
-    feedBox.innerHTML = '<div style="background:#fff;border:1px solid #ccc;padding:10px;font-size:13px;">⏳ Поиск реальных видео YouTube...</div>';
-    var base = mirrors[idx];
-    var isInv = base.indexOf('inv.') !== -1;
-    var url = query
-      ? (isInv ? base + '/api/v1/search?q=' + encodeURIComponent(query) + '&type=video' : base + '/search?q=' + encodeURIComponent(query) + '&filter=videos')
-      : (isInv ? base + '/api/v1/trending' : base + '/trending?region=RU');
-
-    fetch(url).then(function(r) { return r.json(); }).then(function(data) {
-      var list = Array.isArray(data) ? data : (data.items || []);
-      if (list.length > 0) renderResults(list);
-      else searchYt(query, idx + 1);
-    }).catch(function() {
-      searchYt(query, idx + 1);
-    });
-  }
-
   goBtn.onclick = function() {
-    var val = qInp.value.trim();
-    if (!val) { searchYt('', 0); return; }
-    var id = extractYtId(val);
-    if (id) playYt(id, 'Видео блогера (' + id + ')');
-    else searchYt(val, 0);
+    var info = parseAnyVideo(qInp.value);
+    if (!info) {
+      alert('Вставьте ссылку на видео с YouTube, RuTube или VK Видео!');
+      return;
+    }
+    playerBox.style.display = 'block';
+    pTitle.innerText = info.label;
+    iframe.src = info.embed;
+    starsRow.innerHTML = '★★★★★ <span style="color:#555;">Рейтинг 2007 (' + info.source + ')</span> • ' +
+      '<a href="' + info.orig + '" target="_blank" style="color:#cc181e;font-weight:bold;">Открыть оригинал ↗</a>';
   };
 
-  trendBtn.onclick = function() {
-    qInp.value = '';
-    searchYt('', 0);
-  };
   function toggleOlegParts(show) {
     var kids = document.body.children;
     for (var i = 0; i < kids.length; i++) {
-      var el = kids[i];
+      var el = kids.at ? kids.at(i) : kids.item(i);
       if (el === ytScr || el.classList.contains('nav-bar') || el.tagName === 'SCRIPT') continue;
       if (show) {
         if (el.dataset.prevDisp !== undefined) el.style.display = el.dataset.prevDisp;
@@ -1961,7 +1913,6 @@ renderChanLinksAndPrivacy();
     toggleOlegParts(false);
     ytScr.style.display = 'block';
     window.scrollTo(0, 0);
-    if (!feedBox.innerHTML) searchYt('', 0);
   }
 
   backOleg.onclick = function() {
@@ -1975,14 +1926,44 @@ renderChanLinksAndPrivacy();
     var ytBtn = document.createElement('button');
     ytBtn.className = 'nav-btn';
     ytBtn.innerText = '▶ YT';
-    ytBtn.style.color = '#cc181e';
-    ytBtn.style.fontWeight = 'bold';
+    ytBtn.style.cssText = 'color:#cc181e;font-weight:bold;font-size:11px;padding:4px 3px;';
     ytBtn.onclick = openYt2007;
     nav.appendChild(ytBtn);
     var btns = nav.querySelectorAll('button');
     for (var b = 0; b < btns.length; b++) {
-      btns[b].style.fontSize = '11px';
-      btns[b].style.padding = '4px 3px';
+      var btn = btns.item(b);
+      btn.style.fontSize = '11px';
+      btn.style.padding = '4px 3px';
     }
   }
+
+  function hasObfuscatedLink(text) {
+    if (!text) return false;
+    var cleaned = text.toLowerCase()
+      .replace(/\(?\s*(?:склей|склеить|убери\s*пробел[ы]?|без\s*пробелов|точка|dot)\s*\)?/gi, DOT)
+      .replace(/[\s\(\)\[\]\{\}\*\_]+/g, '');
+    var tlds = 'ru,com,net,org,me,io,su,xyz,top,cc,tv,gg,info,biz'.split(',');
+    for (var i = 0; i < tlds.length; i++) {
+      if (cleaned.indexOf(DOT + tlds.at(i)) !== -1) return true;
+    }
+    return cleaned.indexOf('http:') !== -1 || cleaned.indexOf('https:') !== -1 || cleaned.indexOf('www' + DOT) !== -1;
+  }
+
+  document.addEventListener('click', function(e) {
+    var t = e.target;
+    if (!t || (t.tagName !== 'BUTTON' && t.type !== 'submit')) return;
+    var box = t.closest('div') || document.body;
+    var fields = box.querySelectorAll('input[type="text"], textarea, input:not([type])');
+    for (var i = 0; i < fields.length; i++) {
+      var fld = fields.item(i);
+      if (fld === qInp) continue;
+      if (hasObfuscatedLink(fld.value)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        alert('🛡 Автомодератор «Олег 2.1»: обнаружена скрытая или разорванная ссылка («склей» / пробелы). Публикация отклонена!');
+        return;
+      }
+    }
+  }, true);
 })();
+

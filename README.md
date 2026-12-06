@@ -3,7 +3,7 @@
 Авторский ретро-видеохостинг, музыкальный плеер и ретро-эмулятор в стиле 2007 года, созданный с нуля! Никакой навязчивой рекламы, скрытых дизлайков и платных подписок — только ламповая атмосфера старого интернета, «Олег.Музыка» и встроенный **Мульти-плеер 2007**.
 
 🌐 **Открыть живой сайт «Олег»:** https://olegvideo-player.github.io/Oleg-/ 
-📱 **Скачать ретро-порт для Nokia (Series 40 / Symbian / J2ME Loader):** https://github.com/olegvideo-player/Oleg-video-player-java-port-  java-порт на Trashbox: 
+📱 **Скачать ретро-порт для Nokia (Series 40 / Symbian / J2ME Loader):** https://github.com/olegvideo-player/Oleg-video-player-java-port-  java-порт на Trashbox:  https://trashbox.ru/topics/227208/videohosting-oleg
 
 ---
 

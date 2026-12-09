@@ -1967,3 +1967,309 @@ renderChanLinksAndPrivacy();
   }, true);
 })();
 
+// === ОЛЕГ 2.2: СОХРАНЕНИЕ ПРОСМОТРОВ, ЛАЙКОВ И КОММЕНТАРИЕВ ===
+(function() {
+  var statsDB = JSON.parse(localStorage.getItem('oleg_video_stats_v1') || '{}');
+
+  function saveStats() {
+    localStorage.setItem('oleg_video_stats_v1', JSON.stringify(statsDB));
+  }
+
+  function getVidStat(title) {
+    var key = (title || 'video').trim();
+    if (!statsDB[key]) {
+      statsDB[key] = {
+        views: key.indexOf('Повар') !== -1 ? 23410 : (key.indexOf('8 800') !== -1 ? 880120 : 1),
+        likes: 24,
+        dislikes: 0,
+        userVote: 0,
+        comments: [
+          { author: 'Пацан_2007', text: 'Легенда! Вспомнил 2007 год и ИК-порт!' }
+        ]
+      };
+    }
+    return statsDB[key];
+  }
+
+  var viewsBadge = el('span', 'badge', '👁 1 просм.');
+  viewsBadge.style.marginLeft = '6px';
+  wAuthP.appendChild(viewsBadge);
+
+  function renderSavedComments(title) {
+    var st = getVidStat(title);
+    commList.innerHTML = '';
+    if (st.comments.length === 0) {
+      commList.appendChild(el('div', 'comm', 'Пока нет комментариев. Будь первым!'));
+      return;
+    }
+    for (var i = st.comments.length - 1; i >= 0; i--) {
+      (function(idx) {
+        var cm = st.comments[idx];
+        if (typeof cm.likes !== 'number') cm.likes = 0;
+        if (typeof cm.dislikes !== 'number') cm.dislikes = 0;
+        if (typeof cm.vote !== 'number') cm.vote = 0;
+
+        var row = el('div', 'comm');
+        var topLine = el('div');
+        topLine.style.display = 'flex';
+        topLine.style.justifyContent = 'space-between';
+        topLine.style.alignItems = 'center';
+
+        var txtSpan = el('span');
+        var bAuth = el('b', '', cm.author + ': ');
+        txtSpan.appendChild(bAuth);
+        txtSpan.appendChild(el('span', '', cm.text));
+        topLine.appendChild(txtSpan);
+
+        if (cm.author === chName) {
+          var delBtn = el('button', 'btn-del', '✕');
+          delBtn.style.padding = '2px 6px';
+          delBtn.style.fontSize = '11px';
+          delBtn.onclick = function() {
+            st.comments.splice(idx, 1);
+            saveStats();
+            renderSavedComments(title);
+          };
+          topLine.appendChild(delBtn);
+        }
+        row.appendChild(topLine);
+
+        // Панель действий под комментарием: Лайк, Дизлайк, Ответить, Пожаловаться
+        var cAct = el('div');
+        cAct.style.marginTop = '5px';
+        cAct.style.display = 'flex';
+        cAct.style.flexWrap = 'wrap';
+        cAct.style.gap = '4px';
+
+        var bCLike = el('button', 'btn', '👍 ' + cm.likes);
+        bCLike.style.padding = '3px 8px';
+        bCLike.style.fontSize = '12px';
+        bCLike.style.background = cm.vote === 1 ? '#4caf50' : '#0026ff';
+        bCLike.onclick = function() {
+          if (cm.vote === 1) { cm.likes--; cm.vote = 0; }
+          else { if (cm.vote === -1) cm.dislikes--; cm.likes++; cm.vote = 1; }
+          saveStats();
+          renderSavedComments(title);
+        };
+
+        var bCDis = el('button', 'btn', '👎 ' + cm.dislikes);
+        bCDis.style.padding = '3px 8px';
+        bCDis.style.fontSize = '12px';
+        bCDis.style.background = cm.vote === -1 ? '#d32f2f' : '#555';
+        bCDis.onclick = function() {
+          if (cm.vote === -1) { cm.dislikes--; cm.vote = 0; }
+          else { if (cm.vote === 1) cm.likes--; cm.dislikes++; cm.vote = -1; }
+          saveStats();
+          renderSavedComments(title);
+        };
+
+        var bReply = el('button', 'btn', lang === 'ru' ? 'Ответить' : 'Reply');
+        bReply.style.padding = '3px 8px';
+        bReply.style.fontSize = '12px';
+        bReply.style.background = '#fff';
+        bReply.style.color = '#000';
+        bReply.onclick = function() {
+          commInp.value = '@' + cm.author + ', ';
+          commInp.focus();
+        };
+
+        var bReport = el('button', 'btn', lang === 'ru' ? 'Пожаловаться' : 'Report');
+        bReport.style.padding = '3px 8px';
+        bReport.style.fontSize = '12px';
+        bReport.style.background = '#ff9800';
+        bReport.style.color = '#000';
+        bReport.onclick = function() {
+          if (confirm('Отправить жалобу на комментарий от ' + cm.author + ' Автомодератору Олег?')) {
+            alert('🛡 Жалоба принята! Автомодератор проверит комментарий.');
+          }
+        };
+
+        cAct.appendChild(bCLike);
+        cAct.appendChild(bCDis);
+        cAct.appendChild(bReply);
+        cAct.appendChild(bReport);
+        row.appendChild(cAct);
+        commList.appendChild(row);
+      })(i);
+    }
+  }
+
+
+  function refreshVoteButtons(title) {
+    var st = getVidStat(title);
+    btnLike.innerText = (lang === 'ru' ? 'Лайк (' : 'Like (') + st.likes + ')';
+    btnDis.innerText = (lang === 'ru' ? 'Дизлайк (' : 'Dislike (') + st.dislikes + ')';
+    btnLike.style.background = st.userVote === 1 ? '#4caf50' : '#0026ff';
+    btnDis.style.background = st.userVote === -1 ? '#d32f2f' : '#555';
+  }
+
+  var origStartWatch = window.startWatch;
+  if (typeof origStartWatch === 'function') {
+    window.startWatch = function(url, title, desc, defComm, author) {
+      origStartWatch.apply(this, arguments);
+      var st = getVidStat(title);
+      st.views = (st.views || 0) + 1;
+      saveStats();
+      viewsBadge.innerText = '👁 ' + st.views + (lang === 'ru' ? ' просм.' : ' views');
+      refreshVoteButtons(title);
+      renderSavedComments(title);
+    };
+  }
+
+  btnLike.onclick = function() {
+    var st = getVidStat(wTitle.innerText);
+    if (st.userVote === 1) { st.likes--; st.userVote = 0; }
+    else { if (st.userVote === -1) st.dislikes--; st.likes++; st.userVote = 1; }
+    saveStats();
+    refreshVoteButtons(wTitle.innerText);
+  };
+
+  btnDis.onclick = function() {
+    var st = getVidStat(wTitle.innerText);
+    if (st.userVote === -1) { st.dislikes--; st.userVote = 0; }
+    else { if (st.userVote === 1) st.likes--; st.dislikes++; st.userVote = -1; }
+    saveStats();
+    refreshVoteButtons(wTitle.innerText);
+  };
+
+  btnSendComm.onclick = function() {
+    var txt = commInp.value.trim();
+    if (!txt) return;
+    var err = checkModeration(txt);
+    if (err) { alert(err); return; }
+    var now = Date.now();
+    if (now - lastCommTime < 3000) {
+      alert('🛡 Подождите 3 секунды перед отправкой следующего комментария!');
+      return;
+    }
+    lastCommTime = now;
+    var st = getVidStat(wTitle.innerText);
+    st.comments.push({ author: chName, text: txt });
+    saveStats();
+    commInp.value = '';
+    renderSavedComments(wTitle.innerText);
+  };
+})();
+// === ОЛЕГ 2.2: НАСТОЯЩИЕ ССЫЛКИ ДЛЯ ОБМЕНА ВИДЕО, КАНАЛАМИ И ТРЕКАМИ ===
+(function() {
+  var baseUrl = window.location.origin + window.location.pathname;
+  var curShareData = { type: 'v', id: 'povar', title: '', author: '', desc: '', url: '' };
+
+  function encodePayload(obj) {
+    try {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function decodePayload(str) {
+    try {
+      return JSON.parse(decodeURIComponent(escape(atob(str))));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function shareLink(link, shareTitle) {
+    if (navigator.share) {
+      navigator.share({ title: shareTitle + ' — Олег', url: link }).catch(function() {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function() {
+        alert('🔗 Ссылка скопирована в буфер обмена:\n' + link);
+      }).catch(function() {
+        prompt('Скопируйте ссылку:', link);
+      });
+    } else {
+      prompt('Скопируйте ссылку:', link);
+    }
+  }
+
+  // Перехватываем открытие видео, чтобы запоминать его данные для ссылки
+  var prevWatch = window.startWatch;
+  if (typeof prevWatch === 'function') {
+    window.startWatch = function(url, title, desc, defComm, author) {
+      prevWatch.apply(this, arguments);
+      var vidKey = url;
+      if (url && url.indexOf('blob:') === 0) {
+        vidKey = 'local:' + encodePayload({ t: title, a: author || chName, d: desc || '' });
+      }
+      curShareData = { type: 'v', id: vidKey, title: title, author: author || chName, desc: desc || '' };
+      try { history.replaceState(null, '', '#v=' + encodeURIComponent(vidKey)); } catch (e) {}
+    };
+  }
+
+  // Кнопка "Поделиться" под видеоплеерoм
+  btnShare.onclick = function() {
+    var link = baseUrl + '#v=' + encodeURIComponent(curShareData.id || 'povar.mp4');
+    shareLink(link, curShareData.title || 'Видео в Олеге');
+  };
+
+  // Добавляем кнопку "Поделиться каналом" на страницу чужого канала и в свой профиль
+  var btnShareChan = el('button', 'btn', '🔗 Поделиться каналом');
+  btnShareChan.style.width = '100%';
+  btnShareChan.style.background = '#4caf50';
+  btnShareChan.onclick = function() {
+    var cTarget = vChanName.innerText || chName;
+    var link = baseUrl + '#c=' + encodeURIComponent(cTarget);
+    shareLink(link, 'Канал ' + cTarget);
+  };
+  vCard.appendChild(btnShareChan);
+
+  var btnShareMyProf = el('button', 'btn', '🔗 Поделиться своим каналом');
+  btnShareMyProf.style.width = '100%';
+  btnShareMyProf.style.background = '#4caf50';
+  btnShareMyProf.onclick = function() {
+    var payload = encodePayload({ n: chName, d: chDesc, c: chColor });
+    var link = baseUrl + '#p=' + encodeURIComponent(payload);
+    shareLink(link, 'Канал ' + chName);
+  };
+  pCard.appendChild(btnShareMyProf);
+
+  // Очищаем хэш при возврате на Главную
+  var origShowScreen = window.showScreen;
+  if (typeof origShowScreen === 'function') {
+    window.showScreen = function(scr) {
+      origShowScreen.apply(this, arguments);
+      if (scr === homeScreen) {
+        try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+      }
+    };
+  }
+
+  // Обработка входящей ссылки при открытии сайта
+  function handleIncomingLink() {
+    var h = window.location.hash;
+    if (!h || h.length < 4) return;
+
+    if (h.indexOf('#v=') === 0) {
+      var raw = decodeURIComponent(h.substring(3));
+      if (raw === 'povar.mp4') {
+        startWatch('povar.mp4', 'Повар спрашивает Повара мем', 'Классика 2005 года.', 'Какова твоя профессия? Повар!', 'Повар_2007');
+      } else if (raw === 'putin2006.mp4') {
+        startWatch('putin2006.mp4', '8 800 555 35 35 (С Новым 2006 годом!)', 'Архив 2006 года.', 'С Новым 2006 годом, пацаны!', 'Пацан_2007');
+      } else if (raw.indexOf('local:') === 0) {
+        var meta = decodePayload(raw.substring(6));
+        if (meta) {
+          startWatch('', meta.t || 'Видео Олегончанина', (meta.d || '') + '\n\n(Примечание: этот видеофайл загружен локально на устройстве автора ' + (meta.a || '') + ')', '', meta.a || 'Олегончанин');
+        }
+      } else if (raw.indexOf('http://') === 0 || raw.indexOf('https://') === 0) {
+        startWatch(raw, 'Видео по прямой ссылке', 'Открыто по внешней ссылке в Олеге.', '', 'Олегончанин');
+      }
+    } else if (h.indexOf('#c=') === 0) {
+      var cname = decodeURIComponent(h.substring(3));
+      if (typeof openChannelPage === 'function') openChannelPage(cname);
+    } else if (h.indexOf('#p=') === 0) {
+      var pdata = decodePayload(decodeURIComponent(h.substring(3)));
+      if (pdata && pdata.n) {
+        channelsInfo[pdata.n] = { ava: pdata.n.charAt(0).toUpperCase(), color: pdata.c || '#0026ff', subs: 'Канал Олегончанина', desc: pdata.d || '' };
+        if (typeof openChannelPage === 'function') openChannelPage(pdata.n);
+      }
+    }
+  }
+
+  window.addEventListener('hashchange', handleIncomingLink);
+  setTimeout(handleIncomingLink, 250);
+})();

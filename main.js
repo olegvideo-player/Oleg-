@@ -2273,3 +2273,117 @@ renderChanLinksAndPrivacy();
   window.addEventListener('hashchange', handleIncomingLink);
   setTimeout(handleIncomingLink, 250);
 })();
+// === ОЛЕГ 2.3: РАСКРЫВАЮЩЕЕСЯ ОПИСАНИЕ С ДАТОЙ, ПРОСМОТРАМИ И ЛАЙКАМИ ===
+(function() {
+  var metaDB = JSON.parse(localStorage.getItem('oleg_video_meta_v1') || '{}');
+  var isDescExpanded = false;
+
+  function saveMeta() {
+    localStorage.setItem('oleg_video_meta_v1', JSON.stringify(metaDB));
+  }
+
+  function formatRuDate(ts) {
+    var months = ['янв.', 'февр.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+    var d = new Date(ts || Date.now());
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ' г.';
+  }
+
+  function getVideoDate(title) {
+    var key = (title || 'video').trim();
+    if (key.indexOf('Повар') !== -1) return '15 мая 2005 г.';
+    if (key.indexOf('8 800') !== -1 || key.indexOf('2006') !== -1) return '31 дек. 2005 г.';
+    if (!metaDB[key]) {
+      metaDB[key] = formatRuDate(Date.now());
+      saveMeta();
+    }
+    return metaDB[key];
+  }
+
+  function parseCount(btn, fallback) {
+    if (!btn || !btn.innerText) return fallback;
+    var m = btn.innerText.match(/(\d+)/);
+    return m ? parseInt(m[1], 10) : fallback;
+  }
+
+  // Настраиваем внешний вид блока описания dBox
+  dBox.style.cursor = 'pointer';
+  dBox.style.position = 'relative';
+
+  var toggleHint = el('span', '', '▼ Ещё');
+  toggleHint.style.float = 'right';
+  toggleHint.style.fontSize = '12px';
+  toggleHint.style.fontWeight = 'bold';
+  toggleHint.style.color = '#0026ff';
+  dBox.insertBefore(toggleHint, dBox.firstChild);
+
+  // Панель подробной статистики внутри описания
+  var statsGrid = el('div');
+  statsGrid.style.display = 'none';
+  statsGrid.style.gridTemplateColumns = 'repeat(3, 1fr)';
+  statsGrid.style.gap = '6px';
+  statsGrid.style.margin = '10px 0';
+  statsGrid.style.textAlign = 'center';
+
+  function mkStatCell(valTxt, lblTxt) {
+    var box = el('div');
+    box.style.border = '2px solid #000';
+    box.style.borderRadius = '10px';
+    box.style.padding = '6px 4px';
+    box.style.background = isDark ? '#181818' : '#ffffff';
+    var v = el('div', '', valTxt);
+    v.style.fontWeight = 'bold';
+    v.style.fontSize = '14px';
+    var l = el('div', '', lblTxt);
+    l.style.fontSize = '11px';
+    l.style.opacity = '0.8';
+    box.appendChild(v);
+    box.appendChild(l);
+    return box;
+  }
+
+  dBox.insertBefore(statsGrid, wDesc);
+
+  function renderDescBox() {
+    var title = wTitle.innerText || '';
+    var st = JSON.parse(localStorage.getItem('oleg_video_stats_v2') || '{}')[title.trim()] || {};
+    var views = st.views || 1;
+    var likesCount = typeof st.likes === 'number' ? st.likes : parseCount(btnLike, 24);
+    var disCount = typeof st.dislikes === 'number' ? st.dislikes : parseCount(btnDis, 0);
+    var pubDate = getVideoDate(title);
+
+    if (isDescExpanded) {
+      toggleHint.innerText = '▲ Свернуть';
+      statsGrid.innerHTML = '';
+      statsGrid.appendChild(mkStatCell('👍 ' + likesCount + ' / 👎 ' + disCount, 'Оценки'));
+      statsGrid.appendChild(mkStatCell('👁 ' + views, 'Просмотры'));
+      statsGrid.appendChild(mkStatCell('📅 ' + pubDate, 'Дата выхода'));
+      statsGrid.style.display = 'grid';
+      wDesc.style.whiteSpace = 'pre-wrap';
+      wDesc.style.maxHeight = 'none';
+      wDesc.style.overflow = 'visible';
+    } else {
+      toggleHint.innerText = '▼ Ещё';
+      statsGrid.style.display = 'none';
+      wDesc.style.maxHeight = '38px';
+      wDesc.style.overflow = 'hidden';
+    }
+  }
+
+  dBox.onclick = function() {
+    isDescExpanded = !isDescExpanded;
+    renderDescBox();
+  };
+
+  // Сбрасываем в свёрнутый вид при открытии нового видео и обновляем цифры при лайках
+  var prevWatchDesc = window.startWatch;
+  if (typeof prevWatchDesc === 'function') {
+    window.startWatch = function() {
+      prevWatchDesc.apply(this, arguments);
+      isDescExpanded = false;
+      renderDescBox();
+    };
+  }
+
+  btnLike.addEventListener('click', function() { setTimeout(renderDescBox, 50); });
+  btnDis.addEventListener('click', function() { setTimeout(renderDescBox, 50); });
+})();
